@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "tools",
+    "outDir": "tools-dist",
+    "declaration": false,
+    "declarationMap": false
+  },
+  "include": ["tools", "../../types/node-shim.d.ts"]
+}

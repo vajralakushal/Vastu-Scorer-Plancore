@@ -1,0 +1,367 @@
+{
+  "canonical": {
+    "applicableRules": 11,
+    "applicableWeight": 61.4,
+    "score": 100,
+    "totalRules": 15,
+    "totalWeight": 80.5
+  },
+  "contemporary": {
+    "applicableRules": 19,
+    "applicableWeight": 75,
+    "score": 100,
+    "totalRules": 26,
+    "totalWeight": 96.9
+  },
+  "coverage": {
+    "byInputClass": [
+      {
+        "applicable": 11,
+        "applicableWeight": 52,
+        "inputClass": "structural",
+        "total": 13,
+        "totalWeight": 54
+      },
+      {
+        "applicable": 6,
+        "applicableWeight": 19.7,
+        "inputClass": "fixtures",
+        "total": 8,
+        "totalWeight": 26.5
+      },
+      {
+        "applicable": 2,
+        "applicableWeight": 3.3,
+        "inputClass": "furniture",
+        "total": 2,
+        "totalWeight": 3.3
+      },
+      {
+        "applicable": 0,
+        "applicableWeight": 0,
+        "inputClass": "surroundings",
+        "total": 2,
+        "totalWeight": 7.1
+      },
+      {
+        "applicable": 0,
+        "applicableWeight": 0,
+        "inputClass": "dimensions",
+        "total": 1,
+        "totalWeight": 6
+      }
+    ],
+    "statement": "Canonical 100/100 — computed from 11 of 15 canonical-tier rules. Contemporary 100/100 — computed from 19 of 26 rules. Scored floor 0 only. 2 rule(s) inapplicable (no matching rooms/labels); 2 rule(s) inapplicable (no matching fixtures); 2 rule(s) inapplicable (no plot/surroundings data); 1 rule(s) inapplicable (no real-world dimensions)."
+  },
+  "engineVersion": "0.1.0",
+  "rules": [
+    {
+      "applicable": false,
+      "citationFlag": "C",
+      "effectiveWeight": 5,
+      "id": "VR-A1",
+      "inputClass": "surroundings",
+      "reasons": [
+        "No elevation/slope data encoded."
+      ],
+      "tier": 1
+    },
+    {
+      "applicable": false,
+      "citationFlag": "A",
+      "effectiveWeight": 2.1,
+      "id": "VR-A2",
+      "inputClass": "surroundings",
+      "reasons": [
+        "No surroundings/road data encoded."
+      ],
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "V",
+      "effectiveWeight": 9,
+      "id": "VR-B1",
+      "inputClass": "structural",
+      "reasons": [
+        "Brahmasthana is unburdened by penalized occupants."
+      ],
+      "satisfaction": 1,
+      "tier": 1
+    },
+    {
+      "applicable": false,
+      "citationFlag": "V",
+      "effectiveWeight": 6,
+      "id": "VR-B2",
+      "inputClass": "fixtures",
+      "reasons": [
+        "No structural point elements (columns) encoded in this plan."
+      ],
+      "tier": 1
+    },
+    {
+      "applicable": true,
+      "citationFlag": "C",
+      "effectiveWeight": 7,
+      "id": "VR-B3",
+      "inputClass": "structural",
+      "reasons": [
+        "Dominant wall axis deviates 0° from cardinal."
+      ],
+      "satisfaction": 1,
+      "tier": 1
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 5.6,
+      "id": "VR-C1",
+      "inputClass": "structural",
+      "reasons": [
+        "kitchen 'room-kitchen': 100% in ideal (SE), 0% in acceptable (NW), 0% in forbidden (NE/C)."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": false,
+      "citationFlag": "T",
+      "effectiveWeight": 1.2,
+      "id": "VR-C10",
+      "inputClass": "structural",
+      "reasons": [
+        "No rooms[bedroom_child, study] present in this plan."
+      ],
+      "tier": 3
+    },
+    {
+      "applicable": false,
+      "citationFlag": "T",
+      "effectiveWeight": 0.8,
+      "id": "VR-C11",
+      "inputClass": "structural",
+      "reasons": [
+        "No rooms[bedroom_guest] present in this plan."
+      ],
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 1.2,
+      "id": "VR-C12",
+      "inputClass": "furniture",
+      "reasons": [
+        "safe 'safe-1': 100% in ideal (N), 0% in acceptable (NE), 0% in forbidden (S)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 2.1,
+      "id": "VR-C13",
+      "inputClass": "furniture",
+      "reasons": [
+        "bed 'bed-1' head points S (ideal)."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 4.9,
+      "id": "VR-C2",
+      "inputClass": "structural",
+      "reasons": [
+        "bedroom_master 'room-master': 100% in ideal (SW), 0% in acceptable (S/W), 0% in forbidden (NE)."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 4.9,
+      "id": "VR-C3",
+      "inputClass": "structural",
+      "reasons": [
+        "pooja 'room-pooja': 100% in ideal (NE), 0% in acceptable (E/N), 0% in forbidden (SW/S/C)."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 4.2,
+      "id": "VR-C4",
+      "inputClass": "fixtures",
+      "reasons": [
+        "water source 'well-1': 100% in ideal (NE), 0% in acceptable (N/E), 0% in forbidden (SE/SW)."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 3.2,
+      "id": "VR-C5",
+      "inputClass": "structural",
+      "reasons": [
+        "toilet 'room-toilet': 100% in ideal (NW), 0% in acceptable (W/S), 0% in forbidden (NE/C)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 2,
+      "id": "VR-C6",
+      "inputClass": "fixtures",
+      "reasons": [
+        "staircase 'stairs-1': 100% in ideal (SW/S/W), 0% in acceptable (SE/NW), 0% in forbidden (NE/C)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 0.4,
+      "id": "VR-C6a",
+      "inputClass": "fixtures",
+      "reasons": [
+        "1 of 1 staircase(s) ascend clockwise."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 1.6,
+      "id": "VR-C7",
+      "inputClass": "structural",
+      "reasons": [
+        "living 'room-living': 100% in ideal (N/NE/E), 0% in acceptable (NW)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 0.8,
+      "id": "VR-C8",
+      "inputClass": "structural",
+      "reasons": [
+        "dining 'room-dining': 100% in ideal (W), 0% in acceptable (E/SE)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 4.2,
+      "id": "VR-C9",
+      "inputClass": "structural",
+      "reasons": [
+        "Heavy-mass density: SW quadrant 30%, NE quadrant 0%."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "C",
+      "effectiveWeight": 8,
+      "id": "VR-D1a",
+      "inputClass": "fixtures",
+      "reasons": [
+        "Main entrance on the N wall, pada 'soma' (auspicious per §8 table, verification [A])."
+      ],
+      "satisfaction": 1,
+      "tier": 1
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 1.6,
+      "id": "VR-D1b",
+      "inputClass": "fixtures",
+      "reasons": [
+        "Main entrance faces N (preference N > E > W > S)."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": false,
+      "citationFlag": "T",
+      "effectiveWeight": 0.8,
+      "id": "VR-D2",
+      "inputClass": "fixtures",
+      "reasons": [
+        "Fewer than two exterior doors encoded."
+      ],
+      "tier": 3
+    },
+    {
+      "applicable": true,
+      "citationFlag": "A",
+      "effectiveWeight": 3.5,
+      "id": "VR-D3",
+      "inputClass": "fixtures",
+      "reasons": [
+        "100% of exterior aperture length is on the N/E walls."
+      ],
+      "satisfaction": 1,
+      "tier": 2
+    },
+    {
+      "applicable": true,
+      "citationFlag": "C",
+      "effectiveWeight": 8,
+      "id": "VR-E1",
+      "inputClass": "structural",
+      "reasons": [
+        "Footprint fills 100% of its minimum bounding rectangle."
+      ],
+      "satisfaction": 1,
+      "tier": 1
+    },
+    {
+      "applicable": true,
+      "citationFlag": "T",
+      "effectiveWeight": 2.8,
+      "id": "VR-E2",
+      "inputClass": "structural",
+      "reasons": [
+        "All four corners are intact."
+      ],
+      "satisfaction": 1,
+      "tier": 3
+    },
+    {
+      "applicable": false,
+      "citationFlag": "C",
+      "effectiveWeight": 6,
+      "id": "VR-E3",
+      "inputClass": "dimensions",
+      "reasons": [
+        "Rule is disabled in this engine version (v2 feature)."
+      ],
+      "tier": 1
+    }
+  ],
+  "rulesSourceSha256": "da7bf7df90dd2dd2f8146cf050708a198ff5d4c4d5fa48d6779aecd381a89a2a",
+  "scoredFloor": 0,
+  "suggestions": []
+}

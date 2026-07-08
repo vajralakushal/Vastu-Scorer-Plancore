@@ -1,0 +1,16 @@
+{
+  "name": "@vastu/web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "dependencies": {
+    "plancore": "0.1.0",
+    "@vastu/engine": "0.1.0"
+  },
+  "scripts": {
+    "clean": "node -e \"for (const d of ['dist','tools-dist']) require('node:fs').rmSync(d,{recursive:true,force:true})\"",
+    "build": "npm run clean && tsc -p tsconfig.tools.json && tsc -p tsconfig.json && node tools-dist/build.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "serve": "node tools-dist/serve.js"
+  }
+}

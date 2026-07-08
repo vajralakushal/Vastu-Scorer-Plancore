@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "0.1.0",
+  "id": "00000000-0000-4000-8000-000000000003",
+  "meta": { "title": "Perfect plan, drawing rotated 90cw, north 90", "createdWith": "fixtures" },
+  "scale": { "mode": "none" },
+  "north": { "angleDeg": 90 },
+  "floors": [
+    {
+      "level": 0,
+      "footprint": [
+        { "x": 90, "y": 0 }, { "x": 90, "y": 90 }, { "x": 0, "y": 90 }, { "x": 0, "y": 0 }
+      ],
+      "rooms": [
+        { "id": "room-toilet", "label": "toilet", "polygon": [ { "x": 90, "y": 0 }, { "x": 90, "y": 30 }, { "x": 60, "y": 30 }, { "x": 60, "y": 0 } ] },
+        { "id": "room-living", "label": "living", "polygon": [ { "x": 90, "y": 30 }, { "x": 90, "y": 60 }, { "x": 60, "y": 60 }, { "x": 60, "y": 30 } ] },
+        { "id": "room-pooja", "label": "pooja", "polygon": [ { "x": 90, "y": 60 }, { "x": 90, "y": 90 }, { "x": 60, "y": 90 }, { "x": 60, "y": 60 } ] },
+        { "id": "room-dining", "label": "dining", "polygon": [ { "x": 60, "y": 0 }, { "x": 60, "y": 30 }, { "x": 30, "y": 30 }, { "x": 30, "y": 0 } ] },
+        { "id": "room-flex", "label": "other", "labelText": "flex space", "polygon": [ { "x": 60, "y": 60 }, { "x": 60, "y": 90 }, { "x": 30, "y": 90 }, { "x": 30, "y": 60 } ] },
+        { "id": "room-master", "label": "bedroom_master", "polygon": [ { "x": 30, "y": 0 }, { "x": 30, "y": 30 }, { "x": 0, "y": 30 }, { "x": 0, "y": 0 } ] },
+        { "id": "room-storage", "label": "storage", "polygon": [ { "x": 30, "y": 30 }, { "x": 30, "y": 60 }, { "x": 0, "y": 60 }, { "x": 0, "y": 30 } ] },
+        { "id": "room-kitchen", "label": "kitchen", "polygon": [ { "x": 30, "y": 60 }, { "x": 30, "y": 90 }, { "x": 0, "y": 90 }, { "x": 0, "y": 60 } ] }
+      ],
+      "fixtures": [
+        { "id": "door-main", "kind": "door", "mainEntrance": true, "segment": { "a": { "x": 90, "y": 42 }, "b": { "x": 90, "y": 48 } } },
+        { "id": "stairs-1", "kind": "staircase", "rotation": "clockwise", "polygon": [ { "x": 25, "y": 5 }, { "x": 25, "y": 15 }, { "x": 10, "y": 15 }, { "x": 10, "y": 5 } ] },
+        { "id": "well-1", "kind": "water_source", "point": { "x": 85, "y": 85 } },
+        { "id": "window-e", "kind": "window", "segment": { "a": { "x": 55, "y": 90 }, "b": { "x": 45, "y": 90 } } }
+      ],
+      "furniture": [
+        { "id": "bed-1", "kind": "bed", "headDirectionDeg": 270, "polygon": [ { "x": 28, "y": 18 }, { "x": 28, "y": 26 }, { "x": 12, "y": 26 }, { "x": 12, "y": 18 } ] },
+        { "id": "safe-1", "kind": "safe", "openingDirectionDeg": 90, "polygon": [ { "x": 85, "y": 40 }, { "x": 85, "y": 45 }, { "x": 80, "y": 45 }, { "x": 80, "y": 40 } ] }
+      ]
+    }
+  ]
+}

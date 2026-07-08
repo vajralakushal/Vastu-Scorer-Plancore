@@ -1,0 +1,26 @@
+{
+  "name": "@vastu/engine",
+  "version": "0.1.0",
+  "description": "Deterministic Vastu scoring engine. Rules are code-generated from vastu-rules.md; zero runtime dependencies.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "plancore": "0.1.0"
+  },
+  "scripts": {
+    "clean": "node -e \"for (const d of ['dist','tools-dist']) require('node:fs').rmSync(d,{recursive:true,force:true})\"",
+    "generate:rules": "tsc -p tsconfig.tools.json && node tools-dist/generate-rules.js",
+    "build": "npm run clean && npm run generate:rules && tsc -p tsconfig.json",
+    "regen:goldens": "npm run build && node tools-dist/regen-goldens.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test \"dist/**/*.test.js\""
+  }
+}

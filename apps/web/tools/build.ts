@@ -1,0 +1,37 @@
+/**
+ * Assembles the static site in dist/: copies index.html + styles.css, and
+ * vendors the compiled plancore + engine packages so the import map
+ * resolves them — no bundler, plain ES modules all the way down.
+ */
+
+import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const appRoot = join(here, '..');
+const repoRoot = join(appRoot, '..', '..');
+const dist = join(appRoot, 'dist');
+
+mkdirSync(dist, { recursive: true });
+cpSync(join(appRoot, 'index.html'), join(dist, 'index.html'));
+cpSync(join(appRoot, 'styles.css'), join(dist, 'styles.css'));
+cpSync(
+  join(repoRoot, 'packages', 'plancore', 'dist'),
+  join(dist, 'vendor', 'plancore'),
+  { recursive: true },
+);
+cpSync(
+  join(repoRoot, 'packages', 'vastu-engine', 'dist'),
+  join(dist, 'vendor', 'vastu-engine'),
+  { recursive: true },
+);
+
+// Test files never run in the browser — do not ship them.
+for (const pkg of ['plancore', 'vastu-engine']) {
+  const dir = join(dist, 'vendor', pkg);
+  for (const file of readdirSync(dir)) {
+    if (file.includes('.test.')) rmSync(join(dir, file));
+  }
+}
+process.stdout.write('static site assembled in apps/web/dist\n');

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Vastu Scorer — trace &amp; score floor plans</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "plancore": "./vendor/plancore/index.js",
+        "@vastu/engine": "./vendor/vastu-engine/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <header id="topbar">
+    <strong class="brand">Vastu Scorer</strong>
+    <div class="topbar-group" role="toolbar" aria-label="File">
+      <button id="btn-new" title="New plan">New</button>
+      <button id="btn-import" title="Import plan JSON">Import</button>
+      <button id="btn-export" title="Export plan JSON (Ctrl/Cmd+S)">Export</button>
+      <input id="file-import" type="file" accept="application/json" hidden />
+    </div>
+    <div class="topbar-group" role="toolbar" aria-label="Background">
+      <button id="btn-bg" title="Load background image (png/jpeg). PDF support is a future feature — export a PDF page as an image for now.">Background…</button>
+      <button id="btn-bg-toggle" title="Toggle background (B)">👁</button>
+      <input id="file-bg" type="file" accept="image/png,image/jpeg" hidden />
+      <label class="opacity-label">opacity <input id="bg-opacity" type="range" min="0" max="100" value="50" title="Background opacity ([ / ])" /></label>
+    </div>
+    <div class="topbar-group" role="toolbar" aria-label="Floors">
+      <button id="btn-floor-del" title="Delete current floor">−</button>
+      <select id="floor-select" title="Active floor (PageUp/PageDown to switch)" aria-label="Active floor"></select>
+      <button id="btn-floor-add" title="Add a floor above">+</button>
+    </div>
+    <div class="topbar-group" role="toolbar" aria-label="Plan">
+      <button id="btn-calibrate" title="Calibrate scale: click two points on a known length">Calibrate scale</button>
+      <span id="scale-indicator" class="indicator">not to scale</span>
+      <svg id="north-widget" width="34" height="34" viewBox="-17 -17 34 34" role="img" aria-label="North direction (N to edit)">
+        <circle r="15" fill="#fff" stroke="#888"></circle>
+        <g id="north-needle">
+          <path d="M 0 -13 L 4 2 L 0 0 L -4 2 Z" fill="#c0392b"></path>
+          <text y="12" text-anchor="middle" font-size="8">N</text>
+        </g>
+      </svg>
+      <span id="north-indicator" class="indicator">north 0°</span>
+    </div>
+    <button id="btn-help" title="Keyboard shortcuts (?)">?</button>
+  </header>
+
+  <main id="layout">
+    <nav id="toolbar" role="toolbar" aria-label="Editor tools" aria-orientation="vertical">
+      <button data-tool="select" title="Select / move (V)">V</button>
+      <button data-tool="rect" title="Rectangle room (R)">R</button>
+      <button data-tool="poly" title="Polygon room (P)">P</button>
+      <button data-tool="door" title="Door (D) — Shift+D places the main entrance">D</button>
+      <button data-tool="window" title="Window (W)">W</button>
+      <button data-tool="stairs" title="Staircase (T)">T</button>
+      <button data-tool="column" title="Column (O)">O</button>
+      <button data-tool="water" title="Water source (U)">U</button>
+      <hr />
+      <button id="btn-furniture" title="Toggle optional furniture mode (F). Furniture is OPTIONAL — plans score fine without it.">F</button>
+      <div id="furniture-tools" hidden>
+        <button data-ftool="bed" title="Bed (1 in furniture mode). H rotates head direction.">🛏</button>
+        <button data-ftool="safe" title="Safe (2 in furniture mode)">🔒</button>
+        <button data-ftool="storage_heavy" title="Heavy storage (3 in furniture mode)">📦</button>
+      </div>
+      <hr />
+      <button id="btn-grid" title="Toggle 9×9 pada grid (G)">#</button>
+      <button id="btn-snap" title="Cycle snapping: grid → ortho → vertex → off (S)">snap</button>
+    </nav>
+
+    <section id="canvas-wrap">
+      <svg id="canvas" tabindex="0" aria-label="Floor plan editor canvas"></svg>
+      <div id="statusbar">
+        <span id="status-tool">select</span>
+        <span id="status-snap">snap: grid</span>
+        <span id="status-coords"></span>
+        <span id="status-hint">R rectangle · P polygon · L label · ? shortcuts</span>
+      </div>
+    </section>
+
+    <aside id="sidebar">
+      <section id="inspector" aria-label="Selection inspector">
+        <h2>Selection</h2>
+        <div id="inspector-body"><em>Nothing selected.</em></div>
+      </section>
+      <section id="report" aria-label="Vastu score report">
+        <h2>Scores</h2>
+        <div id="report-body"><em>Trace at least one room to score the plan.</em></div>
+      </section>
+    </aside>
+  </main>
+
+  <div id="label-picker" hidden role="dialog" aria-label="Room label picker">
+    <input id="label-filter" type="text" placeholder="Type to filter labels…" />
+    <ul id="label-list" role="listbox"></ul>
+  </div>
+
+  <div id="help-overlay" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+    <div id="help-card">
+      <h2>Keyboard shortcuts</h2>
+      <div id="help-columns"></div>
+      <p class="help-footnote">Every mouse action has a keyboard path. Esc closes.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
