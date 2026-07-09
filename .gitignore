@@ -4,3 +4,6 @@ dist/
 tools-dist/
 *.tsbuildinfo
 .DS_Store
+.github
+.claude
+instructions.md
