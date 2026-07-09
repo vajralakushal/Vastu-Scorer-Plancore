@@ -23,7 +23,7 @@ function mapPoints(doc: PlanDocument, fn: (p: Point) => Point): PlanDocument {
     if (floor.footprint) floor.footprint = mapPoly(floor.footprint);
     for (const room of floor.rooms) room.polygon = mapPoly(room.polygon);
     for (const fixture of floor.fixtures) {
-      if (fixture.kind === 'door' || fixture.kind === 'window') {
+      if (fixture.kind === 'door' || fixture.kind === 'window' || fixture.kind === 'opening') {
         fixture.segment = { a: fn(fixture.segment.a), b: fn(fixture.segment.b) };
       } else if (fixture.kind === 'staircase') {
         fixture.polygon = mapPoly(fixture.polygon);

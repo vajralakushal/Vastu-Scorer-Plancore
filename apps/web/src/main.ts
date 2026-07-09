@@ -92,6 +92,9 @@ function idsForRule(ruleId: string): Set<string> {
   const ids = new Set<string>();
   if (!spec) return ids;
   const floor = store.floor;
+  // Whole-plan rules (rectangularity, corner cuts, mandala…) point at the
+  // footprint outline when one is traced.
+  if (spec.appliesTo === 'all_plans' && floor.footprint) ids.add('__footprint__');
   const roomsMatch = /^rooms\[([^\]]+)\]$/.exec(spec.appliesTo);
   if (roomsMatch) {
     const labels = roomsMatch[1]!.split(',').map((s) => s.trim());
@@ -130,6 +133,26 @@ function renderInspector(): void {
   heading.innerHTML = `<strong>${sel.id}</strong> <small>(${sel.kind})</small>`;
   body.append(heading);
 
+  if (sel.kind === 'footprint') {
+    const note = document.createElement('div');
+    note.innerHTML = '<small>Outer boundary — used by rectangularity and corner-cut rules. ' +
+      'Tab cycles vertices; Backspace deletes it (rooms fall back to their convex hull).</small>';
+    body.append(note);
+    (floor.footprint ?? []).forEach((v, i) => {
+      const row = document.createElement('div');
+      row.className = 'vertex-row' + (i === editor.activeVertex ? ' active' : '');
+      const xi = numInput(v.x, (x) => { editor.activeVertex = i; editor.setVertex(x, v.y); });
+      const yi = numInput(v.y, (y) => { editor.activeVertex = i; editor.setVertex(v.x, y); });
+      const tag = document.createElement('span');
+      tag.textContent = `v${i}`;
+      tag.style.cursor = 'pointer';
+      tag.addEventListener('click', () => { editor.activeVertex = i; editor.render(); renderInspector(); });
+      row.append(tag, xi, yi);
+      body.append(row);
+    });
+    return;
+  }
+
   if (sel.kind === 'room') {
     const room = floor.rooms.find((r) => r.id === sel.id);
     if (!room) return;
@@ -153,6 +176,39 @@ function renderInspector(): void {
     const fixture = floor.fixtures.find((f) => f.id === sel.id);
     if (!fixture) return;
     if (fixture.kind === 'door') {
+      const swingLabel = document.createElement('label');
+      swingLabel.textContent = 'swing: ';
+      const swingSelect = document.createElement('select');
+      const options: Array<[string, string]> = [
+        ['none', 'not shown'],
+        ['a-left', 'hinge at A, opens left'],
+        ['a-right', 'hinge at A, opens right'],
+        ['b-left', 'hinge at B, opens left'],
+        ['b-right', 'hinge at B, opens right'],
+      ];
+      for (const [value, text] of options) {
+        const o = document.createElement('option');
+        o.value = value;
+        o.textContent = text;
+        swingSelect.append(o);
+      }
+      swingSelect.value = fixture.swing ?? 'none';
+      swingSelect.addEventListener('change', () => {
+        store.apply((doc) => {
+          const fl = doc.floors.find((f) => f.level === store.level) ?? doc.floors[0]!;
+          const d = fl.fixtures.find((f) => f.id === sel.id);
+          if (d && d.kind === 'door') {
+            if (swingSelect.value === 'none') delete d.swing;
+            else d.swing = swingSelect.value as NonNullable<typeof d.swing>;
+          }
+        });
+        refresh();
+      });
+      swingLabel.append(swingSelect);
+      const swingNote = document.createElement('div');
+      swingNote.innerHTML = '<small>. cycles swing — display only, not scored (no rule in the corpus covers swing).</small>';
+      body.append(swingLabel, swingNote);
+
       const label = document.createElement('label');
       const cb = document.createElement('input');
       cb.type = 'checkbox';
@@ -201,7 +257,7 @@ function renderInspector(): void {
     if (!item) return;
     if (item.kind === 'bed') {
       const label = document.createElement('label');
-      label.textContent = `head direction: ${item.headDirectionDeg}° (H rotates 90°)`;
+      label.textContent = `head direction: ${item.headDirectionDeg}° (. rotates 90°)`;
       body.append(label);
     }
     const note = document.createElement('div');
@@ -312,7 +368,12 @@ function updateToolUI(): void {
     (northMode ? 'set north — arrows rotate · ' : '') + editor.tool +
     (editor.furnitureMode ? ' (furniture mode)' : '') +
     (editor.mainEntranceNext ? ' [main entrance]' : '');
-  document.getElementById('status-snap')!.textContent = `snap: ${editor.snapMode}`;
+  const hiddenNote = editor.hiddenIds.size > 0
+    ? ` · ${editor.hiddenIds.size} hidden (Shift+, unhides — hidden items still score)`
+    : '';
+  document.getElementById('status-snap')!.textContent =
+    `snap: ${editor.snapDescription()}${hiddenNote}`;
+  document.getElementById('btn-xray')?.classList.toggle('active', editor.xray);
   const scale = store.doc.scale;
   document.getElementById('scale-indicator')!.textContent =
     scale.mode === 'calibrated'
@@ -342,6 +403,7 @@ document.getElementById('btn-furniture')!.addEventListener('click', toggleFurnit
 document.getElementById('btn-grid')!.addEventListener('click', () => { editor.toggleGrid(); updateToolUI(); });
 document.getElementById('btn-snap')!.addEventListener('click', () => { editor.cycleSnap(); updateToolUI(); });
 document.getElementById('btn-help')!.addEventListener('click', () => help.toggle());
+document.getElementById('btn-xray')!.addEventListener('click', () => { editor.toggleXray(); updateToolUI(); });
 
 document.getElementById('btn-new')!.addEventListener('click', () => {
   if (store.floor.rooms.length > 0 && !window.confirm('Start a new plan? The current plan stays in browser autosave.')) return;
@@ -375,16 +437,120 @@ fileImport.addEventListener('change', async () => {
   }
 });
 
+// ---------------------------------------------------------------------------
+// Background import: images directly; PDFs rendered to images locally via a
+// lazily-loaded pdf.js (never loaded unless a PDF is actually opened).
+// ---------------------------------------------------------------------------
+
+interface PdfViewport { width: number; height: number }
+interface PdfPage {
+  getViewport(options: { scale: number }): PdfViewport;
+  render(options: { canvasContext: CanvasRenderingContext2D; viewport: PdfViewport }): { promise: Promise<void> };
+}
+interface PdfDocument { numPages: number; getPage(n: number): Promise<PdfPage> }
+interface PdfJsModule {
+  GlobalWorkerOptions: { workerSrc: string };
+  getDocument(source: { data: ArrayBuffer; isEvalSupported: boolean }): { promise: Promise<PdfDocument> };
+}
+
+let pdfjsModule: PdfJsModule | null = null;
+let currentPdf: PdfDocument | null = null;
+const bgPage = document.getElementById('bg-page') as HTMLSelectElement;
+const btnBgAll = document.getElementById('btn-bg-all') as HTMLButtonElement;
+
+async function loadPdfJs(): Promise<PdfJsModule> {
+  if (pdfjsModule) return pdfjsModule;
+  // Variable specifier: resolved in the browser against the vendored copy,
+  // invisible to the TypeScript module graph.
+  const specifier = '../vendor/pdfjs/pdf.mjs';
+  pdfjsModule = (await import(specifier)) as PdfJsModule;
+  pdfjsModule.GlobalWorkerOptions.workerSrc = './vendor/pdfjs/pdf.worker.mjs';
+  return pdfjsModule;
+}
+
+async function renderPdfPage(pageNumber: number): Promise<void> {
+  if (!currentPdf) return;
+  const page = await currentPdf.getPage(pageNumber);
+  const base = page.getViewport({ scale: 1 });
+  // Render at up to ~2400px on the long edge — crisp enough to trace.
+  const scale = Math.min(4, Math.max(1, 2400 / Math.max(base.width, base.height)));
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.ceil(viewport.width);
+  canvas.height = Math.ceil(viewport.height);
+  const context = canvas.getContext('2d')!;
+  await page.render({ canvasContext: context, viewport }).promise;
+  const img = new Image();
+  img.onload = () => {
+    editor.setBackgroundImage(img);
+    updateBackgroundUI();
+  };
+  img.src = canvas.toDataURL('image/png');
+}
+
+async function openPdf(file: File): Promise<void> {
+  try {
+    const pdfjs = await loadPdfJs();
+    const data = await file.arrayBuffer();
+    // isEvalSupported:false — tracing needs no PDF scripting/font eval;
+    // hardens against the CVE-2024-4367 class regardless of library version.
+    currentPdf = await pdfjs.getDocument({ data, isEvalSupported: false }).promise;
+    bgPage.replaceChildren();
+    for (let n = 1; n <= currentPdf.numPages; n++) {
+      const option = document.createElement('option');
+      option.value = String(n);
+      option.textContent = `page ${n}/${currentPdf.numPages}`;
+      bgPage.append(option);
+    }
+    bgPage.hidden = currentPdf.numPages <= 1;
+    await renderPdfPage(1);
+  } catch (err) {
+    window.alert(
+      `Could not render the PDF: ${(err as Error).message}\n` +
+      'As a fallback, export the page as PNG/JPEG and load that instead.',
+    );
+  }
+}
+
+function updateBackgroundUI(): void {
+  btnBgAll.hidden = !editor.background.image || store.doc.floors.length <= 1;
+  (document.getElementById('bg-opacity') as HTMLInputElement).value =
+    String(Math.round(editor.background.opacity * 100));
+}
+
 const fileBg = document.getElementById('file-bg') as HTMLInputElement;
 document.getElementById('btn-bg')!.addEventListener('click', () => fileBg.click());
 fileBg.addEventListener('change', () => {
   const file = fileBg.files?.[0];
   if (!file) return;
-  const img = new Image();
-  img.onload = () => editor.setBackgroundImage(img);
-  img.src = URL.createObjectURL(file);
+  if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+    void openPdf(file);
+  } else {
+    currentPdf = null;
+    bgPage.hidden = true;
+    const img = new Image();
+    img.onload = () => {
+      editor.setBackgroundImage(img);
+      updateBackgroundUI();
+    };
+    img.src = URL.createObjectURL(file);
+  }
   fileBg.value = '';
 });
+
+bgPage.addEventListener('change', () => {
+  // Re-render the chosen page onto the CURRENT floor — one PDF upload can
+  // back any number of floors, one page each.
+  void renderPdfPage(Number(bgPage.value));
+});
+
+btnBgAll.addEventListener('click', () => {
+  editor.applyBackgroundToAllFloors();
+  window.alert(
+    'Background applied to all floors. On each floor, Alt+drag / Alt+wheel to align its part of the drawing.',
+  );
+});
+
 document.getElementById('btn-bg-toggle')!.addEventListener('click', () => editor.toggleBackground());
 (document.getElementById('bg-opacity') as HTMLInputElement).addEventListener('input', (e) => {
   editor.background.opacity = Number((e.target as HTMLInputElement).value) / 100;
@@ -514,7 +680,9 @@ window.addEventListener('keydown', (e) => {
       break;
     case 'Backspace':
     case 'Delete':
-      editor.deleteSelection();
+      // While drawing, Backspace un-places the last point instead of
+      // deleting the selection — a misplaced vertex never costs the draft.
+      if (!editor.popDraftVertex()) editor.deleteSelection();
       break;
     case 'PageUp':
       e.preventDefault();
@@ -532,28 +700,41 @@ window.addEventListener('keydown', (e) => {
       }
       break;
     case 'ArrowLeft': case 'ArrowRight': case 'ArrowUp': case 'ArrowDown': {
-      if (!editor.selection) break;
       e.preventDefault();
-      const step = e.shiftKey ? 10 : 1;
-      const dx = e.key === 'ArrowLeft' ? -step : e.key === 'ArrowRight' ? step : 0;
-      const dy = e.key === 'ArrowUp' ? -step : e.key === 'ArrowDown' ? step : 0;
-      editor.nudgeSelection(dx, dy);
+      const dxSign = e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowRight' ? 1 : 0;
+      const dySign = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (editor.selection && !editor.hasDraft()) {
+        const step = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+        editor.nudgeSelection(dxSign * step, dySign * step);
+      } else {
+        // Keyboard panning: with nothing selected, arrows move the view.
+        const fraction = e.shiftKey ? 0.25 : 0.08;
+        editor.panByFraction(dxSign * fraction, dySign * fraction);
+      }
       break;
     }
     default: {
       const k = e.key.toLowerCase();
       if (k === 'r' && !editor.furnitureMode) setTool('rect');
-      else if (k === 'p') setTool('poly');
+      else if (k === 'p') setTool(e.shiftKey ? 'footprint' : 'poly');
       else if (k === 'v') setTool('select');
+      else if (k === 'h') setTool('pan');
+      else if (k === 'x') setTool('split');
       else if (k === 'd') {
         editor.mainEntranceNext = e.shiftKey || e.key === 'D';
         setTool('door');
       } else if (k === 'w') setTool('window');
+      else if (k === 'a') setTool('opening');
       else if (k === 't') setTool('stairs');
       else if (k === 'o') setTool('column');
       else if (k === 'u') setTool('water');
       else if (k === 'f') toggleFurnitureMode();
-      else if (k === 'h') editor.rotateBedHead();
+      else if (k === 'e') { editor.toggleXray(); updateToolUI(); }
+      else if (e.key === ',') editor.hideSelected();
+      else if (e.key === '<') editor.unhideAll();
+      else if (e.key === '.') editor.cycleOrientation();
+      else if (e.key === '+' || e.key === '=') editor.zoomBy(0.8);
+      else if (e.key === '-' || e.key === '_') editor.zoomBy(1.25);
       else if (k === 'l') {
         if (editor.selection?.kind === 'room') openLabelPicker(editor.selection.id);
       } else if (k === 'n') {
@@ -585,6 +766,7 @@ function refresh(): void {
   editor.render();
   renderInspector();
   updateToolUI();
+  updateBackgroundUI();
   renderFloorSelect();
   document.querySelector('#report h2')!.textContent = `Scores — floor ${store.level}`;
   scheduleReport();
@@ -602,6 +784,7 @@ editor.onChange = () => {
   updateToolUI();
   scheduleReport();
 };
+editor.onViewChange = () => updateToolUI();
 editor.onRoomCreated = (id) => openLabelPicker(id);
 
 editor.fitContent();

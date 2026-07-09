@@ -4,6 +4,7 @@ import {
   area,
   boundingBox,
   centroid,
+  clipPolygonToHalfPlane,
   clipPolygonToRect,
   convexHull,
   distancePointToSegment,
@@ -151,6 +152,30 @@ test('grid partition property: 9x9 cell overlaps sum to polygon area', () => {
     }
   }
   approx(sum, area(lShape), 1e-6);
+});
+
+test('clipPolygonToHalfPlane: complementary pieces partition the polygon', () => {
+  const a = { x: 0.5, y: -1 };
+  const b = { x: 0.5, y: 2 };
+  const left = clipPolygonToHalfPlane(unitSquare, a, b);
+  const right = clipPolygonToHalfPlane(unitSquare, b, a);
+  approx(area(left), 0.5);
+  approx(area(right), 0.5);
+  approx(area(left) + area(right), area(unitSquare));
+
+  // Diagonal split of an L-shape: pieces still partition the area.
+  const lShape: Polygon = [
+    { x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 1 }, { x: 1, y: 1 }, { x: 1, y: 2 }, { x: 0, y: 2 },
+  ];
+  const p = clipPolygonToHalfPlane(lShape, { x: 0, y: 0 }, { x: 2, y: 2 });
+  const q = clipPolygonToHalfPlane(lShape, { x: 2, y: 2 }, { x: 0, y: 0 });
+  approx(area(p) + area(q), area(lShape), 1e-9);
+
+  // Line entirely outside: one piece is everything, the other empty.
+  const all = clipPolygonToHalfPlane(unitSquare, { x: -5, y: 10 }, { x: -5, y: -10 });
+  const none = clipPolygonToHalfPlane(unitSquare, { x: -5, y: -10 }, { x: -5, y: 10 });
+  approx(area(all), 1);
+  assert.ok(none.length < 3 || area(none) <= 1e-12);
 });
 
 test('convexHull of a square with interior point', () => {

@@ -45,7 +45,11 @@ npm run serve -w @vastu/web   # http://localhost:8173
 ```
 
 `npm test` runs the whole suite (Node's built-in test runner — no test
-framework). The repo has **zero runtime dependencies** anywhere.
+framework). `plancore` and `vastu-engine` have **zero runtime
+dependencies**; the web app carries exactly one — Mozilla's pdf.js
+(≥ 4.2.67, patched for CVE-2024-4367, loaded lazily with
+`isEvalSupported: false`), used only to draw PDF backgrounds for tracing.
+It never touches the scoring path.
 
 ## Editing plans
 

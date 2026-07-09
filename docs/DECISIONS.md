@@ -18,10 +18,16 @@ lives in `packages/vastu-engine/src/constants.ts`.
 
 ## Per-rule interpretation notes
 
-- **VR-B1 (Brahmasthana):** interior walls are not modeled in the MVP
-  document model, so the `wall` occupant contributes zero coverage. Columns
-  are charged as `COLUMN_PADA_COVERAGE` (1) pada each. `staircase` fatal
+- **VR-B1 (Brahmasthana):** interior walls are not modeled as entities, so
+  the `wall` occupant contributes zero coverage in the MVP. Columns are
+  charged as `COLUMN_PADA_COVERAGE` (1) pada each. `staircase` fatal
   occupant = staircase fixtures and `staircase_room` rooms.
+- **Wall convention (model-level):** a boundary between rooms IS a wall
+  unless an `opening` fixture spans it (open-plan transitions). Openings
+  are currently unscored — no rule in the corpus consumes them — but they
+  are the seam through which a future wall-aware VR-B1 (room-edge coverage
+  of the central zone, minus openings) becomes computable without a schema
+  change.
 - **VR-B2 (marma):** the nine maha-marma points are taken as the
   corner/edge-midpoint/center intersections of the Brahmasthana (grid lines
   3, 4.5, 6 in pada units) — a documented approximation pending §9.7

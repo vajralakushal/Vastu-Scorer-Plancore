@@ -76,8 +76,10 @@ function samplePlan(): PlanDocument {
             kind: 'door',
             segment: { a: { x: 40, y: 0 }, b: { x: 48, y: 0 } },
             mainEntrance: true,
+            swing: 'a-left',
           },
           { id: 'window-1', kind: 'window', segment: { a: { x: 90, y: 20 }, b: { x: 90, y: 30 } } },
+          { id: 'passage-1', kind: 'opening', segment: { a: { x: 60, y: 40 }, b: { x: 60, y: 50 } } },
           {
             id: 'stairs-1',
             kind: 'staircase',

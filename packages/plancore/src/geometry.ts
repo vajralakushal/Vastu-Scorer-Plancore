@@ -175,6 +175,39 @@ export function clipPolygonToRect(polygon: Polygon, rect: Rect): Polygon {
   return output;
 }
 
+/**
+ * Clips a polygon to one side of the infinite directed line a→b: keeps the
+ * region where cross(b−a, p−a) ≥ 0 (in plancore's y-down convention).
+ * Calling with (a, b) and (b, a) yields the two complementary pieces — the
+ * building block for splitting a room along a chord. Sutherland–Hodgman
+ * against a single half-plane; exact for convex subjects, area-correct for
+ * concave ones.
+ */
+export function clipPolygonToHalfPlane(polygon: Polygon, a: Point, b: Point): Polygon {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const f = (p: Point): number => dx * (p.y - a.y) - dy * (p.x - a.x);
+  const output: Point[] = [];
+  const n = polygon.length;
+  for (let i = 0; i < n; i++) {
+    const current = polygon[i]!;
+    const previous = polygon[(i + n - 1) % n]!;
+    const fc = f(current);
+    const fp = f(previous);
+    const currentInside = fc >= 0;
+    const previousInside = fp >= 0;
+    if (currentInside !== previousInside) {
+      const t = fp / (fp - fc);
+      output.push({
+        x: previous.x + t * (current.x - previous.x),
+        y: previous.y + t * (current.y - previous.y),
+      });
+    }
+    if (currentInside) output.push(current);
+  }
+  return output;
+}
+
 /** Area of polygon ∩ rect, via Sutherland–Hodgman clipping. */
 export function polygonRectIntersectionArea(polygon: Polygon, rect: Rect): number {
   const clipped = clipPolygonToRect(polygon, rect);

@@ -24,9 +24,11 @@
       <input id="file-import" type="file" accept="application/json" hidden />
     </div>
     <div class="topbar-group" role="toolbar" aria-label="Background">
-      <button id="btn-bg" title="Load background image (png/jpeg). PDF support is a future feature — export a PDF page as an image for now.">Background…</button>
+      <button id="btn-bg" title="Load a background to trace over (PNG, JPEG, or PDF — rendered locally, never uploaded anywhere). Applies to the current floor.">Background…</button>
+      <select id="bg-page" hidden title="PDF page shown on the current floor" aria-label="PDF page for this floor"></select>
+      <button id="btn-bg-all" hidden title="Use this background on all floors (each floor keeps its own pan/zoom — Alt+drag to align)">⧉ all floors</button>
       <button id="btn-bg-toggle" title="Toggle background (B)">👁</button>
-      <input id="file-bg" type="file" accept="image/png,image/jpeg" hidden />
+      <input id="file-bg" type="file" accept="image/png,image/jpeg,application/pdf" hidden />
       <label class="opacity-label">opacity <input id="bg-opacity" type="range" min="0" max="100" value="50" title="Background opacity ([ / ])" /></label>
     </div>
     <div class="topbar-group" role="toolbar" aria-label="Floors">
@@ -51,24 +53,29 @@
 
   <main id="layout">
     <nav id="toolbar" role="toolbar" aria-label="Editor tools" aria-orientation="vertical">
-      <button data-tool="select" title="Select / move (V)">V</button>
-      <button data-tool="rect" title="Rectangle room (R)">R</button>
-      <button data-tool="poly" title="Polygon room (P)">P</button>
-      <button data-tool="door" title="Door (D) — Shift+D places the main entrance">D</button>
-      <button data-tool="window" title="Window (W)">W</button>
-      <button data-tool="stairs" title="Staircase (T)">T</button>
-      <button data-tool="column" title="Column (O)">O</button>
-      <button data-tool="water" title="Water source (U)">U</button>
+      <button data-tool="select" title="Select / move (V)"><span class="icon">↖</span><kbd>V</kbd></button>
+      <button data-tool="pan" title="Pan / hand tool (H). Space+drag, middle-drag, and arrow keys (with nothing selected) also pan; + / − zoom."><span class="icon">✋</span><kbd>H</kbd></button>
+      <button data-tool="rect" title="Rectangle room (R)"><span class="icon">▭</span><kbd>R</kbd></button>
+      <button data-tool="poly" title="Polygon room (P)"><span class="icon">⬠</span><kbd>P</kbd></button>
+      <button data-tool="footprint" title="Footprint / outer boundary (Shift+P) — needed for corner-cut and rectangularity rules to see notches; Enter closes"><span class="icon">⌂</span><kbd>⇧P</kbd></button>
+      <button data-tool="split" title="Split room (X): click two points across a room to divide an open-plan space (kitchen + nook) — rooms need no wall between them"><span class="icon">✂</span><kbd>X</kbd></button>
+      <button data-tool="door" title="Door (D) — Shift+D places the main entrance"><span class="icon">🚪</span><kbd>D</kbd></button>
+      <button data-tool="window" title="Window (W)"><span class="icon">🪟</span><kbd>W</kbd></button>
+      <button data-tool="opening" title="Opening / passage (A): marks a room boundary as wall-less. Convention: boundaries are walls unless an opening spans them."><span class="icon">⌒</span><kbd>A</kbd></button>
+      <button data-tool="stairs" title="Staircase (T)"><span class="icon">🪜</span><kbd>T</kbd></button>
+      <button data-tool="column" title="Column (O)"><span class="icon">◉</span><kbd>O</kbd></button>
+      <button data-tool="water" title="Water source (U)"><span class="icon">💧</span><kbd>U</kbd></button>
       <hr />
-      <button id="btn-furniture" title="Toggle optional furniture mode (F). Furniture is OPTIONAL — plans score fine without it.">F</button>
+      <button id="btn-furniture" title="Toggle optional furniture mode (F). Furniture is OPTIONAL — plans score fine without it."><span class="icon">🛋</span><kbd>F</kbd></button>
       <div id="furniture-tools" hidden>
-        <button data-ftool="bed" title="Bed (1 in furniture mode). H rotates head direction.">🛏</button>
-        <button data-ftool="safe" title="Safe (2 in furniture mode)">🔒</button>
-        <button data-ftool="storage_heavy" title="Heavy storage (3 in furniture mode)">📦</button>
+        <button data-ftool="bed" title="Bed (1 in furniture mode). Press . to rotate head direction."><span class="icon">🛏</span><kbd>1</kbd></button>
+        <button data-ftool="safe" title="Safe (2 in furniture mode)"><span class="icon">🔒</span><kbd>2</kbd></button>
+        <button data-ftool="storage_heavy" title="Heavy storage (3 in furniture mode)"><span class="icon">📦</span><kbd>3</kbd></button>
       </div>
       <hr />
-      <button id="btn-grid" title="Toggle 9×9 pada grid (G)">#</button>
-      <button id="btn-snap" title="Cycle snapping: grid → ortho → vertex → off (S)">snap</button>
+      <button id="btn-grid" title="Toggle 9×9 pada grid (G)"><span class="icon">▦</span><kbd>G</kbd></button>
+      <button id="btn-xray" title="X-ray mode (E): room fills go transparent so the background drawing shows through — handy when splitting rooms or placing doors"><span class="icon">👻</span><kbd>E</kbd></button>
+      <button id="btn-snap" title="Cycle snapping: grid → ortho → vertex → off (S)"><span class="icon">🧲</span><kbd>S</kbd></button>
     </nav>
 
     <section id="canvas-wrap">

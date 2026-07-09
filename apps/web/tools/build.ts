@@ -4,7 +4,7 @@
  * resolves them — no bundler, plain ES modules all the way down.
  */
 
-import { cpSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -34,4 +34,15 @@ for (const pkg of ['plancore', 'vastu-engine']) {
     if (file.includes('.test.')) rmSync(join(dir, file));
   }
 }
+
+// pdf.js (lazy-loaded PDF-to-image rendering for background tracing).
+const pdfjsBuild = join(repoRoot, 'node_modules', 'pdfjs-dist', 'build');
+if (!existsSync(join(pdfjsBuild, 'pdf.mjs'))) {
+  process.stderr.write('pdfjs-dist not installed — run npm install at the repo root\n');
+  process.exit(1);
+}
+mkdirSync(join(dist, 'vendor', 'pdfjs'), { recursive: true });
+cpSync(join(pdfjsBuild, 'pdf.mjs'), join(dist, 'vendor', 'pdfjs', 'pdf.mjs'));
+cpSync(join(pdfjsBuild, 'pdf.worker.mjs'), join(dist, 'vendor', 'pdfjs', 'pdf.worker.mjs'));
+
 process.stdout.write('static site assembled in apps/web/dist\n');

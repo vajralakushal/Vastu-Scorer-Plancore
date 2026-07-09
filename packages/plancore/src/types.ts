@@ -65,6 +65,13 @@ export interface Room {
   height?: number;
 }
 
+/**
+ * Door swing: which segment endpoint carries the hinge ('a' or 'b') and
+ * which side of the a→b direction the leaf opens toward. Display/plan
+ * semantics only — no current scoring consumes it.
+ */
+export type DoorSwing = 'a-left' | 'a-right' | 'b-left' | 'b-right';
+
 /** Fixtures: built-in, non-movable elements. */
 export type Fixture =
   | {
@@ -73,8 +80,19 @@ export type Fixture =
       /** The door's span along its wall. */
       segment: Segment;
       mainEntrance?: boolean;
+      swing?: DoorSwing;
     }
   | { id: string; kind: 'window'; segment: Segment }
+  | {
+      id: string;
+      kind: 'opening';
+      /**
+       * A wall-less passage span. Convention: a boundary between rooms is a
+       * wall unless an opening fixture spans it — this is how open-plan
+       * transitions (kitchen/nook) are distinguished from walled ones.
+       */
+      segment: Segment;
+    }
   | {
       id: string;
       kind: 'staircase';

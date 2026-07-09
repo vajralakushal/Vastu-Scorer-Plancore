@@ -133,7 +133,8 @@ export function buildContext(doc: PlanDocument, floorLevel = 0): CompassContext 
   const fixturesGrid = fixtures.map((f) => {
     switch (f.kind) {
       case 'door':
-      case 'window': {
+      case 'window':
+      case 'opening': {
         const a = toGrid(f.segment.a);
         const b = toGrid(f.segment.b);
         return { ...f, gridMid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 } };

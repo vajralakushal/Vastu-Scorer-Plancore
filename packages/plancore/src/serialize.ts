@@ -229,12 +229,20 @@ class Validator {
           }
           f.mainEntrance = o['mainEntrance'];
         }
+        if (o['swing'] !== undefined) {
+          const swing = o['swing'];
+          if (swing !== 'a-left' && swing !== 'a-right' && swing !== 'b-left' && swing !== 'b-right') {
+            return this.fail(`${path}.swing`, 'expected a-left|a-right|b-left|b-right');
+          }
+          f.swing = swing;
+        }
         return f;
       }
-      case 'window': {
+      case 'window':
+      case 'opening': {
         const segment = this.segment(o['segment'], `${path}.segment`);
         if (!segment) return undefined;
-        return { id, kind: 'window', segment };
+        return { id, kind: o['kind'], segment };
       }
       case 'staircase': {
         const polygon = this.polygon(o['polygon'], `${path}.polygon`);

@@ -5,7 +5,8 @@
   "type": "module",
   "dependencies": {
     "plancore": "0.1.0",
-    "@vastu/engine": "0.1.0"
+    "@vastu/engine": "0.1.0",
+    "pdfjs-dist": "^4.8.69"
   },
   "scripts": {
     "clean": "node -e \"for (const d of ['dist','tools-dist']) require('node:fs').rmSync(d,{recursive:true,force:true})\"",
