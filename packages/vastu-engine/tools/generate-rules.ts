@@ -1,14 +1,16 @@
 /**
- * Build-time codegen: parses vastu-rules.md and emits src/rules.generated.ts.
+ * Build-time codegen: parses each rules corpus (vastu-rules.md,
+ * fengshui-rules.md) and emits its generated TypeScript module — the same
+ * schema and machinery for every system, per vastu-rules.md §10.
  *
  * Parser contract (vastu-rules.md §10): every fenced ```yaml block whose
  * first key is `id:` is a rule; `---` separates multiple rule docs within a
  * block; everything else is documentation. The block whose first key is
- * `door_padas:` is the §8 data table.
+ * `door_padas:` is the §8 data table (vastu corpus only).
  *
  * The YAML parser below is a deliberate, hand-rolled SUBSET (scalars, inline
  * lists, inline maps, nested block maps, block sequences) — enough for the
- * rules file, zero dependencies. Anything it cannot interpret is a BUILD
+ * rules files, zero dependencies. Anything it cannot interpret is a BUILD
  * FAILURE, never a silent drop.
  */
 
@@ -249,10 +251,10 @@ const RING_NAMES = [
   'vayu', 'naga', 'mukhya', 'bhallata', 'soma', 'bhujaga', 'aditi', 'diti',
 ];
 
-function fail(errors: string[]): never {
-  process.stderr.write(`\nRULES BUILD FAILED (${errors.length} error(s)):\n`);
+function fail(source: string, errors: string[]): never {
+  process.stderr.write(`\nRULES BUILD FAILED for ${source} (${errors.length} error(s)):\n`);
   for (const e of errors) process.stderr.write(`  - ${e}\n`);
-  process.stderr.write('\nNo rule may be silently dropped; fix vastu-rules.md or the engine.\n');
+  process.stderr.write(`\nNo rule may be silently dropped; fix ${source} or the engine.\n`);
   process.exit(1);
 }
 
@@ -314,10 +316,49 @@ interface RuleOut {
   subchecks: SubcheckOut[];
 }
 
+/** One generated module per rules corpus; identical schema and validation. */
+interface CorpusConfig {
+  /** Markdown source at the repo root. */
+  source: string;
+  /** Output module name in src/. */
+  out: string;
+  /** Export identifier for the rules array. */
+  rulesExport: string;
+  /** Export identifier for the source hash. */
+  shaExport: string;
+  /** Every rule's `system:` key must equal this. */
+  system: string;
+  /** Emit the DOOR_PADAS table (required true for the vastu corpus). */
+  emitDoorPadas: boolean;
+}
+
+const CORPUS_CONFIGS: CorpusConfig[] = [
+  {
+    source: 'vastu-rules.md',
+    out: 'rules.generated.ts',
+    rulesExport: 'RULES',
+    shaExport: 'RULES_SOURCE_SHA256',
+    system: 'vastu',
+    emitDoorPadas: true,
+  },
+  {
+    source: 'fengshui-rules.md',
+    out: 'fengshui-rules.generated.ts',
+    rulesExport: 'FENGSHUI_RULES',
+    shaExport: 'FENGSHUI_RULES_SOURCE_SHA256',
+    system: 'fengshui',
+    emitDoorPadas: false,
+  },
+];
+
 function main(): void {
+  for (const config of CORPUS_CONFIGS) generate(config);
+}
+
+function generate(config: CorpusConfig): void {
   const here = dirname(fileURLToPath(import.meta.url));
   const repoRoot = join(here, '..', '..', '..');
-  const sourcePath = join(repoRoot, 'vastu-rules.md');
+  const sourcePath = join(repoRoot, config.source);
   const source = readFileSync(sourcePath, 'utf8');
   const errors: string[] = [];
 
@@ -325,11 +366,11 @@ function main(): void {
   const fence = /```yaml\n([\s\S]*?)```/g;
   let m: RegExpExecArray | null;
   while ((m = fence.exec(source)) !== null) blocks.push(m[1]!);
-  if (blocks.length === 0) fail(['no fenced yaml blocks found in vastu-rules.md']);
+  if (blocks.length === 0) fail(config.source, [`no fenced yaml blocks found in ${config.source}`]);
 
-  // Rule titles from the '#### VR-XX — Title' headings (display only).
+  // Rule titles from the '#### XX-YY — Title' headings (display only).
   const titles = new Map<string, string>();
-  const heading = /^####\s+(VR-[A-Za-z0-9]+)\s+—\s+(.+)$/gm;
+  const heading = /^####\s+([A-Z]{2}-[A-Za-z0-9]+)\s+—\s+(.+)$/gm;
   let h: RegExpExecArray | null;
   while ((h = heading.exec(source)) !== null) titles.set(h[1]!, h[2]!.trim());
   const titleFor = (id: string): string => {
@@ -366,6 +407,9 @@ function main(): void {
   for (const rule of rules) {
     if (seen.has(rule.id)) errors.push(`duplicate rule id '${rule.id}'`);
     seen.add(rule.id);
+    if (rule.system !== config.system) {
+      errors.push(`${rule.id}: system must be '${config.system}' in ${config.source} (got '${rule.system}')`);
+    }
     for (const sub of rule.subchecks) {
       if (seen.has(sub.id)) errors.push(`duplicate rule id '${sub.id}' (subcheck)`);
       seen.add(sub.id);
@@ -390,53 +434,61 @@ function main(): void {
   // names ('X_adjacent' resolves to X). inauspicious_examples are
   // documentation-only and deliberately not validated as ring names.
   if (doorPadas) {
-    for (const wall of ['N', 'E', 'S', 'W']) {
-      const entry = doorPadas[wall];
-      if (entry === undefined || entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
-        errors.push(`door_padas: missing or malformed wall entry '${wall}'`);
-        continue;
-      }
-      const auspicious = (entry as YamlMap)['auspicious'];
-      if (!Array.isArray(auspicious) || auspicious.length === 0) {
-        errors.push(`door_padas.${wall}: 'auspicious' must be a non-empty list`);
-        continue;
-      }
-      for (const name of auspicious) {
-        const resolved = String(name).replace(/_adjacent$/, '');
-        if (!RING_NAMES.includes(resolved)) {
-          errors.push(`door_padas.${wall}: auspicious pada '${String(name)}' does not resolve to a known ring deity`);
-        }
-      }
-    }
-  } else {
+    validateDoorPadas(doorPadas, errors);
+  } else if (config.emitDoorPadas) {
     errors.push('door_padas table (§8) not found');
   }
 
-  if (errors.length > 0) fail(errors);
+  if (errors.length > 0) fail(config.source, errors);
 
   const hash = createHash('sha256').update(source).digest('hex');
   const withTitles = rules.map((r) => ({ ...r, title: titleFor(r.id) }));
   const sortedRules = withTitles.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 
-  const out = `/**
- * AUTO-GENERATED from vastu-rules.md — DO NOT EDIT BY HAND.
+  const typeImports = config.emitDoorPadas ? 'DoorPadaTable, RuleSpec' : 'RuleSpec';
+  let out = `/**
+ * AUTO-GENERATED from ${config.source} — DO NOT EDIT BY HAND.
  * Regenerate with: npm run generate:rules (workspace @vastu/engine)
  *
  * Source sha256: ${hash}
  */
 
-import type { DoorPadaTable, RuleSpec } from './rules-schema.js';
+import type { ${typeImports} } from './rules-schema.js';
 
-export const RULES_SOURCE_SHA256 = '${hash}';
+export const ${config.shaExport} = '${hash}';
 
-export const RULES: readonly RuleSpec[] = ${JSON.stringify(sortedRules, null, 2)} as unknown as readonly RuleSpec[];
-
+export const ${config.rulesExport}: readonly RuleSpec[] = ${JSON.stringify(sortedRules, null, 2)} as unknown as readonly RuleSpec[];
+`;
+  if (config.emitDoorPadas) {
+    out += `
 export const DOOR_PADAS: DoorPadaTable = ${JSON.stringify(doorPadas, null, 2)} as unknown as DoorPadaTable;
 `;
+  }
 
-  const outPath = join(here, '..', 'src', 'rules.generated.ts');
+  const outPath = join(here, '..', 'src', config.out);
   writeFileSync(outPath, out);
-  process.stdout.write(`generated ${sortedRules.length} rules -> src/rules.generated.ts\n`);
+  process.stdout.write(`generated ${sortedRules.length} rules (${config.system}) -> src/${config.out}\n`);
+}
+
+function validateDoorPadas(doorPadas: YamlMap, errors: string[]): void {
+  for (const wall of ['N', 'E', 'S', 'W']) {
+    const entry = doorPadas[wall];
+    if (entry === undefined || entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+      errors.push(`door_padas: missing or malformed wall entry '${wall}'`);
+      continue;
+    }
+    const auspicious = (entry as YamlMap)['auspicious'];
+    if (!Array.isArray(auspicious) || auspicious.length === 0) {
+      errors.push(`door_padas.${wall}: 'auspicious' must be a non-empty list`);
+      continue;
+    }
+    for (const name of auspicious) {
+      const resolved = String(name).replace(/_adjacent$/, '');
+      if (!RING_NAMES.includes(resolved)) {
+        errors.push(`door_padas.${wall}: auspicious pada '${String(name)}' does not resolve to a known ring deity`);
+      }
+    }
+  }
 }
 
 function toRule(doc: YamlMap, errors: string[]): RuleOut {

@@ -89,6 +89,12 @@ export class Editor {
   readonly hiddenIds = new Set<string>();
 
   onChange: () => void = () => {};
+  /**
+   * Fired on every live-drag mutation (between pointerdown and pointerup),
+   * while `doc` reflects the in-flight geometry. Callers throttle; used for
+   * real-time score feedback without waiting for the drop.
+   */
+  onLiveChange: () => void = () => {};
   /** Fired on pan/zoom only — cheap UI updates (snap-step readout), no rescoring. */
   onViewChange: () => void = () => {};
   onCalibrate: (lengthPlanUnits: number) => void = () => {};
@@ -453,6 +459,7 @@ export class Editor {
   private mutateLive(mutate: (doc: PlanDocument) => void): void {
     if (!this.liveDoc) this.liveDoc = structuredClone(this.store.doc);
     mutate(this.liveDoc);
+    this.onLiveChange();
   }
 
   private commitLive(): void {

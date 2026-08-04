@@ -19,17 +19,23 @@ import { norm360 } from './grid.js';
 import { buildContext } from './grid.js';
 import { round } from './constants.js';
 import { scorePlanBase, type ScoreReport, type Suggestion } from './report.js';
+import type { RulesCorpus } from './rules-schema.js';
 import type { PlanDocument } from 'plancore';
 
 const TOP_N = 5;
 
-export function computeSuggestions(doc: PlanDocument, base: ScoreReport, floorLevel = 0): Suggestion[] {
+export function computeSuggestions(
+  doc: PlanDocument,
+  base: ScoreReport,
+  floorLevel = 0,
+  corpus?: RulesCorpus,
+): Suggestion[] {
   const candidates: Suggestion[] = [];
   const baseCanonical = base.canonical.score ?? 0;
   const baseContemporary = base.contemporary.score ?? 0;
 
   const evaluate = (mutated: PlanDocument, kind: Suggestion['kind'], description: string): void => {
-    const report = scorePlanBase(mutated, floorLevel);
+    const report = scorePlanBase(mutated, floorLevel, corpus);
     const canonicalDelta = round((report.canonical.score ?? 0) - baseCanonical, 1);
     const contemporaryDelta = round((report.contemporary.score ?? 0) - baseContemporary, 1);
     if (canonicalDelta > 0 || contemporaryDelta > 0) {

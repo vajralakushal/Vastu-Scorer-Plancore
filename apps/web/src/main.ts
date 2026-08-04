@@ -2,8 +2,8 @@
 
 import { ROOM_LABELS } from 'plancore';
 import type { RoomLabel } from 'plancore';
-import { scorePlan, scoreBuilding, RULES } from '@vastu/engine';
-import type { RuleResult, ScoreReport } from '@vastu/engine';
+import { scorePlan, scoreBuilding, scorePlanBase, CORPORA, VASTU_CORPUS } from '@vastu/engine';
+import type { RuleResult, RulesCorpus, ScoreReport } from '@vastu/engine';
 import { Editor, type Tool } from './editor.js';
 import { renderReport } from './report-ui.js';
 import { setupHelp } from './help.js';
@@ -25,6 +25,103 @@ let lastReport: ScoreReport | null = null;
 let reportTimer: number | undefined;
 
 // ---------------------------------------------------------------------------
+// Scoring system (corpus) selection — same plan, same engine, two doctrines.
+// ---------------------------------------------------------------------------
+
+const SYSTEM_KEY = 'plancore:system';
+let corpus: RulesCorpus =
+  CORPORA[localStorage.getItem(SYSTEM_KEY) ?? 'vastu'] ?? VASTU_CORPUS;
+
+function setSystem(system: string): void {
+  const next = CORPORA[system];
+  if (!next || next === corpus) return;
+  corpus = next;
+  try { localStorage.setItem(SYSTEM_KEY, system); } catch { /* best-effort */ }
+  activeRuleId = null;
+  editor.clearHighlight();
+  stripBaseline = null;         // deltas never compare across systems
+  updateSystemUI();
+  computeReport();              // immediate — a toggle should feel instant
+}
+
+function updateSystemUI(): void {
+  for (const btn of document.querySelectorAll<HTMLButtonElement>('#system-toggle [data-system]')) {
+    btn.classList.toggle('active', btn.dataset['system'] === corpus.system);
+  }
+  document.getElementById('live-system')!.textContent = corpus.label;
+  document.querySelector('#report h2')!.textContent = `${corpus.label} — floor ${store.level}`;
+}
+
+for (const btn of document.querySelectorAll<HTMLButtonElement>('#system-toggle [data-system]')) {
+  btn.addEventListener('click', () => setSystem(btn.dataset['system']!));
+}
+
+// ---------------------------------------------------------------------------
+// Live score HUD — updates mid-drag; deltas measured against the last
+// committed (pointer-up / debounce-settled) report for this floor+system.
+// ---------------------------------------------------------------------------
+
+let stripBaseline: { canonical: number | null; contemporary: number | null } | null = null;
+
+function updateLiveStrip(
+  report: ScoreReport | null,
+  options?: { commit?: boolean },
+): void {
+  const strip = document.getElementById('live-strip')!;
+  if (!report) {
+    strip.hidden = true;
+    stripBaseline = null;
+    return;
+  }
+  strip.hidden = false;
+  paintLiveScore('canonical', report.canonical.score, stripBaseline?.canonical ?? null);
+  paintLiveScore('contemporary', report.contemporary.score, stripBaseline?.contemporary ?? null);
+  if (options?.commit) {
+    stripBaseline = { canonical: report.canonical.score, contemporary: report.contemporary.score };
+    const fix = document.getElementById('live-fix')!;
+    const top = report.suggestions[0];
+    if (top) {
+      const delta = top.contemporaryDelta || top.canonicalDelta;
+      fix.textContent = `${top.description} (+${delta})`;
+      fix.hidden = false;
+    } else {
+      fix.hidden = true;
+    }
+  }
+}
+
+function paintLiveScore(kind: 'canonical' | 'contemporary', score: number | null, baseline: number | null): void {
+  document.getElementById(`live-${kind}`)!.textContent = score === null ? '—' : score.toFixed(1);
+  const chip = document.getElementById(`live-${kind}-delta`)!;
+  const delta = score !== null && baseline !== null ? Math.round((score - baseline) * 10) / 10 : 0;
+  if (Math.abs(delta) < 0.05) {
+    chip.hidden = true;
+    return;
+  }
+  chip.textContent = delta > 0 ? `+${delta}` : String(delta);
+  chip.className = `live-delta ${delta > 0 ? 'up' : 'down'}`;
+  chip.hidden = false;
+  // Restart the fade animation on every change.
+  chip.style.animation = 'none';
+  void chip.offsetWidth;
+  chip.style.animation = '';
+}
+
+/** Mid-drag scoring: cheap base report (no suggestion search), throttled. */
+let liveScoreTimer: number | undefined;
+function scheduleLiveScore(): void {
+  if (liveScoreTimer !== undefined) return;
+  liveScoreTimer = window.setTimeout(() => {
+    liveScoreTimer = undefined;
+    const floor = editor.doc.floors.find((f) => f.level === store.level) ?? editor.doc.floors[0]!;
+    if (floor.rooms.length === 0) return;
+    try {
+      updateLiveStrip(scorePlanBase(editor.doc, store.level, corpus));
+    } catch { /* mid-drag geometry can be transiently degenerate — skip the frame */ }
+  }, 80);
+}
+
+// ---------------------------------------------------------------------------
 // Report
 // ---------------------------------------------------------------------------
 
@@ -33,22 +130,33 @@ function scheduleReport(): void {
   reportTimer = window.setTimeout(computeReport, 300);
 }
 
+let stripKey = '';
+
 function computeReport(): void {
   const body = document.getElementById('report-body')!;
   const floor = store.floor;
+  // Score deltas only ever compare like with like — new floor or new
+  // system starts a fresh baseline.
+  const key = `${corpus.system}:${store.level}`;
+  if (key !== stripKey) {
+    stripKey = key;
+    stripBaseline = null;
+  }
   if (floor.rooms.length === 0) {
     body.innerHTML = `<em>Trace at least one room on floor ${store.level} to score it.</em>`;
     lastReport = null;
+    updateLiveStrip(null);
     return;
   }
   try {
-    lastReport = scorePlan(store.doc, { floor: store.level });
+    lastReport = scorePlan(store.doc, { floor: store.level, corpus });
+    updateLiveStrip(lastReport, { commit: true });
     body.replaceChildren();
 
     // Whole-building overview when other floors also have rooms.
     const scorableFloors = store.doc.floors.filter((f) => f.rooms.length > 0);
     if (scorableFloors.length > 1) {
-      const building = scoreBuilding(store.doc, { suggestions: false });
+      const building = scoreBuilding(store.doc, { suggestions: false, corpus });
       const overall = document.createElement('div');
       overall.className = 'coverage-note';
       const lines = [`<strong>Overall building: Canonical ${building.overall.canonical ?? '—'}/100 · ` +
@@ -66,7 +174,7 @@ function computeReport(): void {
 
     const floorReport = document.createElement('div');
     body.append(floorReport);
-    renderReport(floorReport, lastReport, activeRuleId, onRuleClick);
+    renderReport(floorReport, lastReport, activeRuleId, onRuleClick, corpus);
   } catch (err) {
     body.textContent = `Scoring failed: ${(err as Error).message}`;
   }
@@ -81,14 +189,14 @@ function onRuleClick(rule: RuleResult): void {
     editor.highlightRule(idsForRule(rule.id));
   }
   if (lastReport) {
-    renderReport(document.getElementById('report-body')!, lastReport, activeRuleId, onRuleClick);
+    renderReport(document.getElementById('report-body')!, lastReport, activeRuleId, onRuleClick, corpus);
   }
 }
 
 /** Maps a rule's applies_to selector to the geometry ids it targets. */
 function idsForRule(ruleId: string): Set<string> {
-  const spec = RULES.find((r) => r.id === ruleId) ??
-    RULES.find((r) => r.subchecks.some((s) => s.id === ruleId));
+  const spec = corpus.rules.find((r) => r.id === ruleId) ??
+    corpus.rules.find((r) => r.subchecks.some((s) => s.id === ruleId));
   const ids = new Set<string>();
   if (!spec) return ids;
   const floor = store.floor;
@@ -421,6 +529,33 @@ function exportPlan(): void {
   }
 }
 
+// Sample plans (fixtures shipped with the site) — one-click demo content.
+const sampleSelect = document.getElementById('sample-select') as HTMLSelectElement;
+sampleSelect.addEventListener('change', () => {
+  const name = sampleSelect.value;
+  sampleSelect.value = '';
+  if (name) void loadSample(name);
+});
+
+async function loadSample(name: string): Promise<void> {
+  if (store.floor.rooms.length > 0 &&
+      !window.confirm('Load the sample plan? The current plan stays in browser autosave.')) {
+    return;
+  }
+  try {
+    const response = await fetch(`./samples/${name}.json`);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    store.replace(importDocument(await response.text()));
+    editor.selection = null;
+    editor.activeVertex = -1;
+    editor.fitContent();
+    refresh();
+    svg.focus();
+  } catch (err) {
+    window.alert(`Could not load the sample: ${(err as Error).message}`);
+  }
+}
+
 const fileImport = document.getElementById('file-import') as HTMLInputElement;
 document.getElementById('btn-import')!.addEventListener('click', () => fileImport.click());
 fileImport.addEventListener('change', async () => {
@@ -740,6 +875,8 @@ window.addEventListener('keydown', (e) => {
       } else if (k === 'n') {
         northMode = !northMode;
         updateToolUI();
+      } else if (k === 'y') {
+        setSystem(corpus.system === 'vastu' ? 'fengshui' : 'vastu');
       } else if (k === 's') { editor.cycleSnap(); updateToolUI(); }
       else if (k === 'g') { editor.toggleGrid(); updateToolUI(); }
       else if (k === 'b') editor.toggleBackground();
@@ -768,7 +905,7 @@ function refresh(): void {
   updateToolUI();
   updateBackgroundUI();
   renderFloorSelect();
-  document.querySelector('#report h2')!.textContent = `Scores — floor ${store.level}`;
+  updateSystemUI();
   scheduleReport();
 }
 
@@ -776,7 +913,7 @@ store.subscribe(() => {
   renderInspector();
   updateToolUI();
   renderFloorSelect();
-  document.querySelector('#report h2')!.textContent = `Scores — floor ${store.level}`;
+  updateSystemUI();
   scheduleReport();
 });
 editor.onChange = () => {
@@ -784,6 +921,7 @@ editor.onChange = () => {
   updateToolUI();
   scheduleReport();
 };
+editor.onLiveChange = scheduleLiveScore;
 editor.onViewChange = () => updateToolUI();
 editor.onRoomCreated = (id) => openLabelPicker(id);
 

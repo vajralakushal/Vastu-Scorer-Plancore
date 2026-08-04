@@ -21,6 +21,16 @@
       <button id="btn-new" title="New plan">New</button>
       <button id="btn-import" title="Import plan JSON">Import</button>
       <button id="btn-export" title="Export plan JSON (Ctrl/Cmd+S)">Export</button>
+      <select id="sample-select" title="Load a built-in sample plan — the fastest way to see a scored report" aria-label="Load a sample plan">
+        <option value="">Samples…</option>
+        <option value="ne-toilet">NE toilet — classic violation</option>
+        <option value="kitchen-ne">Kitchen in the NE — fatal under vastu</option>
+        <option value="perfect">Near-perfect plan</option>
+        <option value="l-shaped">L-shaped — missing NE corner</option>
+        <option value="rotated">Rotated 90° — north isn't up</option>
+        <option value="two-storey">Two-storey — clean below, flawed above</option>
+        <option value="furniture-free">Furniture-free — coverage honesty</option>
+      </select>
       <input id="file-import" type="file" accept="application/json" hidden />
     </div>
     <div class="topbar-group" role="toolbar" aria-label="Background">
@@ -80,6 +90,20 @@
 
     <section id="canvas-wrap">
       <svg id="canvas" tabindex="0" aria-label="Floor plan editor canvas"></svg>
+      <div id="live-strip" hidden aria-live="polite" aria-label="Live score">
+        <span id="live-system" class="live-system">Vastu</span>
+        <span class="live-score">
+          <span class="live-score-label">Canonical</span>
+          <strong id="live-canonical">—</strong>
+          <span id="live-canonical-delta" class="live-delta" hidden></span>
+        </span>
+        <span class="live-score">
+          <span class="live-score-label">Contemporary</span>
+          <strong id="live-contemporary">—</strong>
+          <span id="live-contemporary-delta" class="live-delta" hidden></span>
+        </span>
+        <span id="live-fix" class="live-fix" hidden></span>
+      </div>
       <div id="statusbar">
         <span id="status-tool">select</span>
         <span id="status-snap">snap: grid</span>
@@ -93,8 +117,14 @@
         <h2>Selection</h2>
         <div id="inspector-body"><em>Nothing selected.</em></div>
       </section>
-      <section id="report" aria-label="Vastu score report">
-        <h2>Scores</h2>
+      <section id="report" aria-label="Score report">
+        <div class="report-head">
+          <h2>Scores</h2>
+          <div id="system-toggle" role="group" aria-label="Scoring system (Y toggles)">
+            <button data-system="vastu" class="active" title="Score with the vastu corpus (vastu-rules.md)">Vastu</button>
+            <button data-system="fengshui" title="Score with the feng shui corpus (fengshui-rules.md) — same engine, same plan">Feng Shui</button>
+          </div>
+        </div>
         <div id="report-body"><em>Trace at least one room to score the plan.</em></div>
       </section>
     </aside>

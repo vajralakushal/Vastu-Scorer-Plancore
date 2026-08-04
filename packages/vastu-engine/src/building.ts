@@ -18,6 +18,7 @@ import { area } from 'plancore';
 import type { PlanDocument } from 'plancore';
 import { round } from './constants.js';
 import { scorePlanBase, type ScoreReport } from './report.js';
+import type { RulesCorpus } from './rules-schema.js';
 import { computeSuggestions } from './suggest.js';
 
 export interface FloorScore {
@@ -44,15 +45,18 @@ export interface BuildingReport {
 export interface BuildingOptions {
   /** Include per-floor counterfactual suggestions (default true). */
   suggestions?: boolean;
+  /** The rules system to score with (default: the vastu corpus). */
+  corpus?: RulesCorpus;
 }
 
 export function scoreBuilding(doc: PlanDocument, options?: BuildingOptions): BuildingReport {
   const withSuggestions = options?.suggestions !== false;
+  const corpus = options?.corpus;
   const levels = [...doc.floors].sort((a, b) => a.level - b.level);
 
   const scored: Array<{ level: number; builtArea: number; report: ScoreReport }> = [];
   for (const floor of levels) {
-    const report = scorePlanBase(doc, floor.level);
+    const report = scorePlanBase(doc, floor.level, corpus);
     const builtArea = floor.footprint
       ? area(floor.footprint)
       : [...floor.rooms]
@@ -62,7 +66,7 @@ export function scoreBuilding(doc: PlanDocument, options?: BuildingOptions): Bui
       level: floor.level,
       builtArea: floor.rooms.length > 0 ? builtArea : 0,
       report: withSuggestions && floor.rooms.length > 0
-        ? { ...report, suggestions: computeSuggestions(doc, report, floor.level) }
+        ? { ...report, suggestions: computeSuggestions(doc, report, floor.level, corpus) }
         : report,
     });
   }

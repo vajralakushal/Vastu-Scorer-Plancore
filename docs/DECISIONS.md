@@ -85,3 +85,31 @@ lives in `packages/vastu-engine/src/constants.ts`.
 - Golden reports are canonical JSON (sorted keys); CI fails on any byte
   difference. Regenerate with `npm run regen:goldens -w @vastu/engine` and
   explain the diff in the same PR.
+
+## Multi-corpus scoring (feng shui)
+
+- **One schema, N systems.** `fengshui-rules.md` compiles through the same
+  codegen and scores through the same runtime as the vastu corpus; the
+  corpus registry lives in `packages/vastu-engine/src/corpora.ts`. The
+  engine's nine zones are read as the Later-Heaven bagua's nine palaces —
+  the 3x3 palace grid and the pada-grid zone blocks are structurally the
+  same object, which is what makes the machinery shareable.
+- **`center_name` scoring param.** `overlap_penalty` reason strings name
+  the center zone from the rule's `center_name` param (default
+  'Brahmasthana', so all vastu golden reports are byte-identical); the
+  feng shui corpus passes 'taiji (central palace)'. The rules file, not
+  the engine, owns the cosmological vocabulary.
+- **Stove proxy.** Plan documents model rooms, not appliances; FS-C1
+  scores the kitchen room's palace as a proxy for stove position, and the
+  rules file says so rather than implying sub-room precision.
+- **No feng shui golden fixtures yet.** The vastu corpus keeps its
+  byte-identical goldens; the feng shui corpus is covered by index/
+  determinism tests (`fengshui.test.ts`). Adding `*.fengshui.report.json`
+  goldens (and teaching regen-goldens.ts about corpora) is the natural
+  next step once the corpus stabilizes past v0.1.
+- **Live scoring HUD.** The editor exposes `onLiveChange` (fired on every
+  live-drag mutation while `editor.doc` reflects in-flight geometry); the
+  app scores it with `scorePlanBase` (no counterfactual search) throttled
+  to ~80 ms, and runs the full suggestion search only on the settled
+  300 ms debounce. Score deltas always compare within one (floor, system)
+  pair — switching either resets the baseline.

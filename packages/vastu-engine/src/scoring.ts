@@ -239,6 +239,9 @@ const sectorGraded: ScoringFn = (rule, ctx) => {
 
 const overlapPenalty: ScoringFn = (rule, ctx) => {
   const zone = (rule.params['zone'] as Zone) ?? 'C';
+  // Display name for the center zone in reason strings — the rules file owns
+  // the cosmology ("Brahmasthana" for vastu, "taiji" for feng shui).
+  const centerName = String(rule.params['center_name'] ?? 'Brahmasthana');
   const rect = ctx.zoneRect(zone);
   const zoneArea = (rect.x1 - rect.x0) * (rect.y1 - rect.y0);
   if (zoneArea <= 0) return inapplicable('Degenerate grid; central zone has no area.');
@@ -255,7 +258,7 @@ const overlapPenalty: ScoringFn = (rule, ctx) => {
       return {
         applicable: true,
         satisfaction: 0,
-        reasons: [`${room.label} '${room.id}' overlaps the Brahmasthana (${pct(frac)} of the room) — fatal occupant, s = 0.`],
+        reasons: [`${room.label} '${room.id}' overlaps the ${centerName} (${pct(frac)} of the room) — fatal occupant, s = 0.`],
       };
     }
   }
@@ -267,7 +270,7 @@ const overlapPenalty: ScoringFn = (rule, ctx) => {
           return {
             applicable: true,
             satisfaction: 0,
-            reasons: [`staircase '${f.id}' overlaps the Brahmasthana (${pct(frac)} of it) — fatal occupant, s = 0.`],
+            reasons: [`staircase '${f.id}' overlaps the ${centerName} (${pct(frac)} of it) — fatal occupant, s = 0.`],
           };
         }
       }
@@ -311,7 +314,7 @@ const overlapPenalty: ScoringFn = (rule, ctx) => {
     }
   }
   const f = clamp01(covered / zoneArea);
-  if (reasons.length === 0) reasons.push('Brahmasthana is unburdened by penalized occupants.');
+  if (reasons.length === 0) reasons.push(`${centerName} is unburdened by penalized occupants.`);
   return { applicable: true, satisfaction: 1 - f, reasons };
 };
 

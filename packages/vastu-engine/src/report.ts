@@ -16,6 +16,7 @@ import {
   effectiveWeight,
   type CitationFlag,
   type InputClass,
+  type RulesCorpus,
   type Tier,
 } from './rules-schema.js';
 import { SCORING_FUNCTIONS } from './scoring.js';
@@ -84,13 +85,23 @@ const INPUT_CLASS_PHRASES: Record<InputClass, string> = {
   dimensions: 'no real-world dimensions',
 };
 
-/** Scores one floor of a plan without the counterfactual search. */
-export function scorePlanBase(doc: PlanDocument, floorLevel = 0): ScoreReport {
+/**
+ * Scores one floor of a plan without the counterfactual search.
+ * `corpus` selects the rules system (default: the vastu corpus) — the
+ * machinery is identical for every system.
+ */
+export function scorePlanBase(
+  doc: PlanDocument,
+  floorLevel = 0,
+  corpus?: Pick<RulesCorpus, 'rules' | 'sourceSha256'>,
+): ScoreReport {
+  const rules = corpus?.rules ?? RULES;
+  const sourceSha256 = corpus?.sourceSha256 ?? RULES_SOURCE_SHA256;
   const ctx = buildContext(doc, floorLevel);
   const results: RuleResult[] = [];
 
-  // RULES is sorted by id (generated + asserted); iterate as-is.
-  for (const rule of RULES) {
+  // The corpus is sorted by id (generated + asserted); iterate as-is.
+  for (const rule of rules) {
     const weight = effectiveWeight(rule.baseWeight, rule.tier);
     if (!rule.enabled) {
       results.push({
@@ -165,7 +176,7 @@ export function scorePlanBase(doc: PlanDocument, floorLevel = 0): ScoreReport {
 
   return {
     engineVersion: ENGINE_VERSION,
-    rulesSourceSha256: RULES_SOURCE_SHA256,
+    rulesSourceSha256: sourceSha256,
     scoredFloor: ctx.floor.level,
     canonical,
     contemporary,

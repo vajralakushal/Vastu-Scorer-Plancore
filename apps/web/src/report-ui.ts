@@ -5,8 +5,7 @@
  * suggestions. Clicking a rule highlights its geometry on the plan.
  */
 
-import { RULES } from '@vastu/engine';
-import type { RuleResult, ScoreReport } from '@vastu/engine';
+import type { RuleResult, RulesCorpus, ScoreReport } from '@vastu/engine';
 
 const FLAG_MEANINGS: Record<string, string> = {
   V: 'Verse-verified: the verse text/translation was checked against a cited edition.',
@@ -15,14 +14,14 @@ const FLAG_MEANINGS: Record<string, string> = {
   T: 'Traditional: no locatable primary source; rule exists in living tradition / modern practice only.',
 };
 
-const RULE_TITLES = new Map(RULES.map((r) => [r.id, r.title] as const));
-
 export function renderReport(
   container: HTMLElement,
   report: ScoreReport,
   activeRuleId: string | null,
   onRuleClick: (rule: RuleResult) => void,
+  corpus: RulesCorpus,
 ): void {
+  const ruleTitles = new Map(corpus.rules.map((r) => [r.id, r.title] as const));
   container.replaceChildren();
 
   const gauges = div('gauges');
@@ -44,7 +43,7 @@ export function renderReport(
 
   if (report.suggestions.length > 0) {
     const h = document.createElement('h3');
-    h.textContent = 'Would be more vastu if…';
+    h.textContent = corpus.suggestionHeading;
     h.style.fontSize = '12px';
     container.append(h);
     const ul = document.createElement('ul');
@@ -74,10 +73,10 @@ export function renderReport(
     tr.className = 'rule-row' + (rule.applicable ? '' : ' rule-na') + (rule.id === activeRuleId ? ' active' : '');
     tr.tabIndex = 0;
     tr.setAttribute('role', 'button');
-    tr.title = RULE_TITLES.get(rule.id) ?? rule.id;
+    tr.title = ruleTitles.get(rule.id) ?? rule.id;
 
     const name = document.createElement('td');
-    name.textContent = `${rule.id} — ${RULE_TITLES.get(rule.id) ?? ''}`;
+    name.textContent = `${rule.id} — ${ruleTitles.get(rule.id) ?? ''}`;
     const tier = document.createElement('td');
     tier.innerHTML = `<span class="tier-chip">T${rule.tier}</span>`;
     const flag = document.createElement('td');

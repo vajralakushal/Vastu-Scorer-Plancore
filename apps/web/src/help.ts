@@ -27,6 +27,7 @@ const SHORTCUTS: Array<[key: string, action: string]> = [
   ['(always on)', 'Magnet: points pull onto nearby corners (green marker) and walls (blue) — how shared walls line up exactly'],
   ['Ctrl/Cmd (hold)', 'Invert snapping momentarily: grid-snap while free, free while snapped'],
   ['G', 'Toggle 9×9 pada-grid overlay'],
+  ['Y', 'Toggle scoring system (Vastu ↔ Feng Shui) — same plan, both traditions'],
   ['B', 'Toggle background image visibility'],
   ['[ / ]', 'Background opacity down / up'],
   ['Esc', 'Cancel current tool / drawing'],

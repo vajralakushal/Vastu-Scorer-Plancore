@@ -15,6 +15,6 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - name: Verify generated rules are in sync with vastu-rules.md
-        run: git diff --exit-code packages/vastu-engine/src/rules.generated.ts
+      - name: Verify generated rules are in sync with the rules corpora
+        run: git diff --exit-code packages/vastu-engine/src/rules.generated.ts packages/vastu-engine/src/fengshui-rules.generated.ts
       - run: npm test

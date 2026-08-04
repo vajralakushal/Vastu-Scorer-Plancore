@@ -53,6 +53,22 @@ export interface DoorPadaTable {
   verification: string;
 }
 
+/**
+ * A complete rules corpus the scorer can run: one per system (vastu,
+ * fengshui, …). The engine machinery is corpus-agnostic; the corpus owns
+ * the doctrine and the display strings.
+ */
+export interface RulesCorpus {
+  /** Machine id matching every rule's `system:` key. */
+  system: string;
+  /** Display label for UIs ("Vastu", "Feng Shui"). */
+  label: string;
+  /** Heading for the counterfactual suggestion list. */
+  suggestionHeading: string;
+  rules: readonly RuleSpec[];
+  sourceSha256: string;
+}
+
 /** Provenance multipliers per vastu-rules.md §2. */
 export const TIER_MULTIPLIER: Record<Tier, number> = {
   1: 1.0,

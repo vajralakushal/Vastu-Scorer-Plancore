@@ -124,7 +124,40 @@ svg.xray .fixture-opening { stroke-opacity: 0.9; }
 .vertex-handle.active { fill: var(--danger); }
 .snap-marker { fill: none; stroke: var(--danger); stroke-width: 1.5; }
 
+/* ---- live score HUD (floats over the canvas; updates mid-drag) ---- */
+#live-strip {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: baseline; gap: 14px; padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.92); border: 1px solid var(--border);
+  border-radius: 8px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  font-size: 12px; color: #555; pointer-events: none; z-index: 20;
+  max-width: calc(100% - 40px); white-space: nowrap;
+}
+.live-system {
+  font-weight: 700; color: var(--accent); text-transform: uppercase;
+  letter-spacing: 0.06em; font-size: 11px;
+}
+.live-score { display: inline-flex; align-items: baseline; gap: 5px; }
+.live-score-label { color: #888; }
+.live-score strong { font-size: 16px; color: #222; font-variant-numeric: tabular-nums; }
+.live-delta {
+  font-weight: 700; font-size: 11px; font-variant-numeric: tabular-nums;
+  animation: delta-fade 1.8s ease-out forwards;
+}
+.live-delta.up { color: var(--accent); }
+.live-delta.down { color: var(--danger); }
+@keyframes delta-fade { 0% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+.live-fix { color: #666; overflow: hidden; text-overflow: ellipsis; }
+.live-fix::before { content: '→ '; color: #b09050; font-weight: 700; }
+
 /* ---- report panel ---- */
+.report-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+#system-toggle { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+#system-toggle button {
+  border: none; background: #fff; padding: 3px 10px; font-size: 12px; cursor: pointer; color: #555;
+}
+#system-toggle button + button { border-left: 1px solid var(--border); }
+#system-toggle button.active { background: var(--accent); color: #fff; }
 .gauges { display: flex; gap: 12px; justify-content: center; }
 .gauge { text-align: center; font-size: 12px; color: #555; }
 .gauge .score-num { font-size: 20px; font-weight: 700; }

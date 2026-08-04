@@ -35,6 +35,15 @@ for (const pkg of ['plancore', 'vastu-engine']) {
   }
 }
 
+// Sample plans: the fixture corpus doubles as one-click demo content —
+// the same files the golden tests score, so what a visitor sees is
+// exactly what CI verifies.
+const fixturesDir = join(repoRoot, 'fixtures');
+mkdirSync(join(dist, 'samples'), { recursive: true });
+for (const file of readdirSync(fixturesDir)) {
+  if (file.endsWith('.json')) cpSync(join(fixturesDir, file), join(dist, 'samples', file));
+}
+
 // pdf.js (lazy-loaded PDF-to-image rendering for background tracing).
 const pdfjsBuild = join(repoRoot, 'node_modules', 'pdfjs-dist', 'build');
 if (!existsSync(join(pdfjsBuild, 'pdf.mjs'))) {
