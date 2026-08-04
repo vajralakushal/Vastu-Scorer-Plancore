@@ -1,0 +1,12 @@
+// Cloudflare Workers deploy config: a static-assets-only Worker (no server
+// code — `assets` without `main` serves the built site from the edge).
+// Workers Builds runs `npx wrangler deploy` after the build command; this
+// file tells it what to deploy. The `name` must match the Worker project
+// name in the Cloudflare dashboard.
+{
+  "name": "vastu-scorer-plancore",
+  "compatibility_date": "2026-08-04",
+  "assets": {
+    "directory": "./apps/web/dist"
+  }
+}
